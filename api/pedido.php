@@ -26,7 +26,7 @@ foreach ($dados['itens'] as $item) {
     $quantidadesPorId[$id] = ($quantidadesPorId[$id] ?? 0) + $quantidade;
 }
 
-$cartao = is_array($dados['cartao'] ?? null) ? $dados['cartao'] : [];
+$cartao = isset($quantidadesPorId['cartao']) && is_array($dados['cartao'] ?? null) ? $dados['cartao'] : [];
 $cartaoPara = trim((string) ($cartao['para'] ?? ''));
 $cartaoMensagem = trim((string) ($cartao['mensagem'] ?? ''));
 

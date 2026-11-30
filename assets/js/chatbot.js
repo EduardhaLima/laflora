@@ -15,9 +15,11 @@
   let numeroConsulta = 0;
   let recomendacao = null;
   let consultando = false;
+  const rejeitados = [];
 
   function limparRespostas() {
     numeroConsulta++;
+    rejeitados.length = 0;
     recomendacao = null;
     consultando = false;
     Object.keys(resp).forEach((chave) => delete resp[chave]);
@@ -77,7 +79,7 @@
     consultando = true;
     render();
     const { evento, tamanho, sentimento } = resp;
-    const resposta = await chamarApi("chatbot", { evento, tamanho, sentimento });
+    const resposta = await chamarApi("chatbot", { evento, tamanho, sentimento, rejeitados });
     if (numero !== numeroConsulta) return;
     recomendacao = resposta;
     consultando = false;
@@ -111,7 +113,7 @@
         <button type="button" class="opcao" data-nova-recomendacao>Iniciar uma nova recomendação</button>`;
     }
     if (etapa === 3 && produto) {
-      html += `<div class="recomendacao mt-3 fade-in"><span class="badge rounded-pill" style="background:var(--verde)">Recomendação ideal para você</span>
+      html += `<div class="recomendacao mt-3 fade-in"><span class="badge rounded-pill" style="background:var(--verde)">${rejeitados.length ? "Outra sugestão para você" : "Recomendação para você"}</span>
         <div class="d-flex gap-2 bg-white rounded-3 p-2 my-2"><div class="item-carrinho p-0"><div class="mini"><img src="${caminhoImg(produto)}" alt="${escaparHtml(produto.nome)}" onerror="this.remove()"></div></div>
         <div><div class="serif fs-5">${escaparHtml(produto.nome)}</div><small class="text-suave">${escaparHtml(produto.descricao)}</small><div class="fw-bold text-verde">${brl(produto.preco)}</div></div></div>
         <div class="pergunta">Você ficou satisfeito com esta recomendação?</div>`;
@@ -127,11 +129,6 @@
             <button type="button" class="opcao" data-adicionar="sim">Sim</button>
             <button type="button" class="opcao" data-adicionar="nao">Não</button>
           </div>`;
-      } else {
-        html += `<div class="opcao-linha flex-column">
-          <button type="button" class="opcao" data-nova-recomendacao>Iniciar uma nova recomendação</button>
-          <button type="button" class="opcao" data-atendente>Falar com um atendente pelo WhatsApp</button>
-        </div>`;
       }
 
       html += `</div>`;
@@ -157,6 +154,7 @@
       const indice = PERGUNTAS.findIndex((q) => q.chave === botao.dataset.q);
       PERGUNTAS.slice(indice + 1).forEach((q) => delete resp[q.chave]);
       delete resp.satisfacao;
+      rejeitados.length = 0;
       resp[botao.dataset.q] = botao.dataset.v;
       numeroConsulta++;
       recomendacao = null;
@@ -173,23 +171,15 @@
     }
 
     if (botao.dataset.satisfacao === "nao") {
-      resp.satisfacao = "nao";
-      render();
+      if (!recomendacao?.produto) return;
+      rejeitados.push(recomendacao.produto.id);
+      recomendacao = null;
+      consultarRecomendacao();
       return;
     }
 
     if (botao.hasAttribute("data-nova-recomendacao")) {
       iniciarConversa();
-      return;
-    }
-
-    if (botao.hasAttribute("data-atendente")) {
-      window.open(
-        `https://wa.me/${CONFIG.WHATSAPP}?text=${encodeURIComponent("Olá! Preciso de ajuda para escolher um buquê.")}`,
-        "_blank",
-        "noopener,noreferrer"
-      );
-      finalizarConversa("Você pode falar com nosso atendente pelo WhatsApp ou iniciar uma nova recomendação.");
       return;
     }
 

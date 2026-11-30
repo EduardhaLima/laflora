@@ -147,7 +147,7 @@ if ($metodo === 'DELETE') {
         responder(true, 'Usuário excluído com sucesso.');
     } catch (PDOException $erro) {
         if (($erro->errorInfo[1] ?? null) === 1451) {
-            responder(false, 'Esta conta tem pedidos vinculados e não pode ser excluída.', [], 409);
+            responder(false, 'O banco precisa receber a atualização de exclusão de contas.', [], 409);
         }
         erroBanco($erro);
     }

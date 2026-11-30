@@ -13,6 +13,9 @@ function render() {
   document.getElementById("qtd-itens").textContent = `${itens.length} produtos selecionados`;
   document.getElementById("subtotal").textContent = brl(Carrinho.total());
   document.getElementById("total").textContent = brl(Carrinho.total());
+  const temCartao = itens.some((item) => item.id === CARTAO_PADRAO.id);
+  document.getElementById("personalizar-cartao").disabled = !temCartao;
+  document.getElementById("cartao-indisponivel").hidden = temCartao;
   Carrinho.atualizarBadge();
 }
 lista.addEventListener("click", (e) => {
@@ -23,6 +26,12 @@ lista.addEventListener("click", (e) => {
   Carrinho.salvar(itens); render();
 });
 const msg = document.getElementById("mensagem");
+document.getElementById("adicionar-cartao").addEventListener("click", () => {
+  if (Carrinho.ler().some((item) => item.id === CARTAO_PADRAO.id)) return;
+  Carrinho.salvar([...Carrinho.ler(), { ...CARTAO_PADRAO }]);
+  render();
+  mostrarAviso("Cartão adicionado.");
+});
 msg.addEventListener("input", () => {
   document.getElementById("contador").textContent = `${msg.value.length} / 240`;
   document.getElementById("previa").textContent = msg.value ? `"${msg.value}"` : '"Para iluminar seus dias com a mesma graça que você ilumina a minha vida."';
@@ -40,10 +49,10 @@ btnFinalizar.addEventListener("click", async () => {
 
   btnFinalizar.disabled = true;
 
-  const cartao = {
+  const cartao = itens.some((item) => item.id === CARTAO_PADRAO.id) ? {
     para: document.getElementById("homenageado").value.trim(),
     mensagem: msg.value.trim(),
-  };
+  } : null;
 
   const payload = {
     itens: itens.map((i) => ({ id: i.id, quantidade: i.qtd })),
@@ -74,7 +83,7 @@ btnFinalizar.addEventListener("click", async () => {
     texto += `• ${qtd}x ${i.nome} — ${brl(subtotal)}\n`;
   });
   texto += `\nTotal: ${brl(totalOficial)}`;
-  if (cartao.mensagem) {
+  if (cartao?.mensagem) {
     texto += `\n\nCartão para ${cartao.para || "-"}: "${cartao.mensagem}"`;
   }
 
@@ -83,6 +92,7 @@ btnFinalizar.addEventListener("click", async () => {
   pedidoRegistrado.hidden = false;
   document.getElementById("pedido-confirmacao").textContent =
     `Pedido #${r.pedido_id} registrado. Continue no WhatsApp para falar com o ateliê.`;
+  mostrarAviso(r.mensagem || "Pedido registrado.");
   linkWhatsApp.focus();
 });
 document.getElementById("btn-sair").addEventListener("click", sair);

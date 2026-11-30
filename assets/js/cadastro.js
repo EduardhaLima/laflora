@@ -85,24 +85,15 @@ document.getElementById("form-cadastro").addEventListener("submit", async (e) =>
     nascimento: f.nascimento.value,
   };
 
-  if (!dados.nome || !dados.email || !dados.telefone || !dados.senha || !dados.nascimento)
-    return mostrarAviso("Preencha todos os campos.", "erro");
-
-  if (dados.nome.split(" ").length < 2)
-    return mostrarAviso("Informe seu nome e sobrenome.", "erro");
-
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(dados.email))
-    return mostrarAviso("Informe um e-mail válido.", "erro");
-
-  if (!/^\d{2}9\d{8}$/.test(dados.telefone))
-    return mostrarAviso("Informe DDD e celular completos, com 11 dígitos.", "erro");
-
-  if (dados.senha.length < 8)
-    return mostrarAviso("A senha precisa ter no mínimo 8 caracteres.", "erro");
-
+  const erros = [];
+  if (dados.nome.split(" ").length < 2) erros.push("Informe seu nome e sobrenome.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(dados.email)) erros.push("Informe um e-mail válido.");
+  if (!/^\d{2}9\d{8}$/.test(dados.telefone)) erros.push("Informe DDD e celular completos, com 11 dígitos.");
+  if (dados.senha.length < 8) erros.push("A senha precisa ter no mínimo 8 caracteres.");
   const dataNascimento = new Date(`${dados.nascimento}T00:00:00`);
   if (Number.isNaN(dataNascimento.getTime()) || dataNascimento > dataLimiteCadastro)
-    return mostrarAviso("Você precisa ter pelo menos 18 anos para se cadastrar.", "erro");
+    erros.push("Informe uma data de nascimento válida. É preciso ter pelo menos 18 anos.");
+  if (erros.length) return mostrarAviso(erros.join(" "), "erro");
 
   const r = await chamarApi("cadastro", dados);
   if (r.sucesso) {

@@ -15,20 +15,25 @@ $telefone = trim($dados['telefone']);
 $nascimento = $dados['nascimento'];
 $senha = $dados['senha'];
 
-if ($nome === '' || mb_strlen($nome) > 120 || strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    responder(false, 'Informe um nome e um e-mail válidos.', [], 422);
+$erros = [];
+if ($nome === '' || mb_strlen($nome) > 120) {
+    $erros[] = 'Informe um nome válido.';
+}
+if (strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $erros[] = 'Informe um e-mail válido.';
 }
 if (!preg_match('/^\d{2}9\d{8}$/D', $telefone)) {
-    responder(false, 'Informe DDD e celular completos, com 11 dígitos.', [], 422);
+    $erros[] = 'Informe DDD e celular completos, com 11 dígitos.';
 }
 $data = DateTimeImmutable::createFromFormat('!Y-m-d', $nascimento);
 $limite = new DateTimeImmutable('today -18 years');
 if (!$data || $data->format('Y-m-d') !== $nascimento || $data > $limite) {
-    responder(false, 'Informe uma data válida. Você precisa ter pelo menos 18 anos.', [], 422);
+    $erros[] = 'Informe uma data válida. Você precisa ter pelo menos 18 anos.';
 }
 if (mb_strlen($senha) < 8 || strlen($senha) > 72 || str_contains($senha, "\0")) {
-    responder(false, 'Informe uma senha com pelo menos 8 caracteres e até 72 bytes.', [], 422);
+    $erros[] = 'Informe uma senha com pelo menos 8 caracteres e até 72 bytes.';
 }
+if ($erros) responder(false, implode(' ', $erros), [], 422);
 
 try {
     $comando = conectar()->prepare(

@@ -16,7 +16,7 @@ function renderizarUsuarios(lista) {
 
   tbody.innerHTML = lista.map((u) => `
     <tr>
-      <td>#${u.id}</td>
+      <td><code>#${u.id}</code></td>
       <td>${escaparHtml(u.nome)}</td>
       <td>${escaparHtml(u.email)}</td>
       <td>${escaparHtml(u.telefone)}</td>
@@ -72,7 +72,7 @@ tbody.addEventListener("click", async (e) => {
   const btnExcluir = e.target.closest("[data-excluir]");
   if (btnExcluir) {
     const id = Number(btnExcluir.dataset.excluir);
-    if (!confirm("Excluir este usuário definitivamente? Esta ação não pode ser desfeita.")) return;
+    if (!await confirmarAcao("Excluir usuário?", "A conta será apagada definitivamente. Os pedidos ficarão no histórico sem vínculo com o usuário.", "Excluir usuário")) return;
     const r = await chamarApi("usuarios", { id }, "DELETE");
     if (r.sucesso) {
       mostrarAviso(r.mensagem || "Usuário excluído.", "exclusao");

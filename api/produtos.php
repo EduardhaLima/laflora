@@ -14,7 +14,6 @@ function validarProduto(array $dados, bool $criacao): array
     $evento = trim((string) ($dados['evento'] ?? ''));
     $sentimento = trim((string) ($dados['sentimento'] ?? ''));
     $img = trim((string) ($dados['img'] ?? ''));
-    $ativo = isset($dados['ativo']) ? (bool) $dados['ativo'] : true;
 
     if (!$criacao && ($id === '' || strlen($id) > 40)) {
         responder(false, 'ID do produto inválido.', [], 422);
@@ -36,7 +35,7 @@ function validarProduto(array $dados, bool $criacao): array
     }
 
     return [
-        'id' => $criacao ? 'prod-' . bin2hex(random_bytes(16)) : $id,
+        'id' => $id,
         'nome' => $nome,
         'descricao' => $descricao,
         'preco' => number_format((float) $dados['preco'], 2, '.', ''),
@@ -44,7 +43,6 @@ function validarProduto(array $dados, bool $criacao): array
         'evento' => $evento !== '' ? $evento : null,
         'sentimento' => $sentimento !== '' ? $sentimento : null,
         'img' => $img !== '' ? $img : null,
-        'ativo' => $ativo ? 1 : 0,
     ];
 }
 
@@ -98,13 +96,18 @@ if ($metodo === 'POST') {
     $produto = validarProduto(entrada(), true);
 
     try {
+        $pdo->beginTransaction();
+        $pdo->exec('UPDATE sequencia_produtos SET ultimo = LAST_INSERT_ID(ultimo + 1) WHERE chave = 1');
+        $produto['id'] = 'prod-' . $pdo->lastInsertId();
         $stmt = $pdo->prepare(
-            'INSERT INTO produtos (id, nome, descricao, preco, categoria, evento, sentimento, img, ativo)
-             VALUES (:id, :nome, :descricao, :preco, :categoria, :evento, :sentimento, :img, :ativo)'
+            'INSERT INTO produtos (id, nome, descricao, preco, categoria, evento, sentimento, img)
+             VALUES (:id, :nome, :descricao, :preco, :categoria, :evento, :sentimento, :img)'
         );
         $stmt->execute($produto);
+        $pdo->commit();
         responder(true, 'Produto cadastrado com sucesso.', ['id' => $produto['id']], 201);
     } catch (PDOException $erro) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
         if (($erro->errorInfo[1] ?? null) === 1062) {
             responder(false, 'Não foi possível gerar um ID único. Tente cadastrar novamente.', [], 409);
         }
@@ -114,13 +117,33 @@ if ($metodo === 'POST') {
 
 if ($metodo === 'PUT') {
     exigirAdmin();
-    $produto = validarProduto(entrada(['PUT']), false);
+    $dados = entrada(['PUT']);
+    if (($dados['acao'] ?? null) === 'status') {
+        $id = $dados['id'] ?? null;
+        $ativo = $dados['ativo'] ?? null;
+        if (!is_string($id) || $id === '' || strlen($id) > 40 || !is_bool($ativo)) {
+            responder(false, 'Informe o produto e o status desejado.', [], 422);
+        }
+        try {
+            $stmt = $pdo->prepare('UPDATE produtos SET ativo = :ativo WHERE id = :id');
+            $stmt->execute(['id' => $id, 'ativo' => (int) $ativo]);
+            if ($stmt->rowCount() === 0) {
+                $existe = $pdo->prepare('SELECT 1 FROM produtos WHERE id = :id');
+                $existe->execute(['id' => $id]);
+                if (!$existe->fetchColumn()) responder(false, 'Produto não encontrado.', [], 404);
+            }
+        } catch (PDOException $erro) {
+            erroBanco($erro);
+        }
+        responder(true, $ativo ? 'Produto ativado com sucesso.' : 'Produto desativado com sucesso.');
+    }
+    $produto = validarProduto($dados, false);
 
     try {
         $stmt = $pdo->prepare(
             'UPDATE produtos
              SET nome = :nome, descricao = :descricao, preco = :preco, categoria = :categoria,
-                 evento = :evento, sentimento = :sentimento, img = :img, ativo = :ativo
+                 evento = :evento, sentimento = :sentimento, img = :img
              WHERE id = :id'
         );
         $stmt->execute($produto);
