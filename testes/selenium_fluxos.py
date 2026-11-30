@@ -80,6 +80,11 @@ class FluxosLaFlora(unittest.TestCase):
         self.clicar('[data-q="tamanho"][data-v="medio"]')
         self.clicar('[data-q="sentimento"][data-v="felicidade"]')
         self.assertIn("Gérberas", self.visivel(".recomendacao").text)
+        self.clicar('[data-satisfacao="nao"]')
+        self.wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".recomendacao"), "Outra sugestão"))
+        self.assertNotIn("Gérberas", self.visivel(".recomendacao").text)
+        self.clicar('[data-q="sentimento"][data-v="felicidade"]')
+        self.wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, ".recomendacao"), "Gérberas"))
         self.clicar('[data-satisfacao="sim"]')
         self.clicar('[data-adicionar="sim"]')
         self.wait.until(EC.url_contains("/carrinho/carrinho.html"))
@@ -87,6 +92,11 @@ class FluxosLaFlora(unittest.TestCase):
         menu.click()
         self.visivel('[data-modal-conta="configuracoes"]')
         menu.click()
+        self.assertTrue(self.visivel("#mensagem").is_enabled())
+        self.clicar('[data-remover="1"]')
+        self.assertFalse(self.visivel("#mensagem").is_enabled())
+        self.clicar("#adicionar-cartao")
+        self.assertTrue(self.visivel("#mensagem").is_enabled())
         self.clicar("#finalizar")
         link = self.visivel("#pedido-whatsapp")
         destino = urlparse(link.get_attribute("href"))
@@ -98,17 +108,6 @@ class FluxosLaFlora(unittest.TestCase):
         self.assertEqual(total.replace("\xa0", " "), "R$ 104,00")
         self.assertIn("registrado", self.visivel("#pedido-confirmacao").text)
 
-        self.clicar('[aria-label="Minha conta"]')
-        self.clicar('[data-modal-conta="configuracoes"]')
-        self.clicar("#excluir-conta summary")
-        self.preencher("#senha-excluir", self.senha)
-        self.clicar("#form-excluir button[type=submit]")
-        self.wait.until(EC.alert_is_present()).accept()
-        self.wait.until(EC.text_to_be_present_in_element(
-            (By.CSS_SELECTOR, "#modal-configuracoes .modal-conta-mensagem"),
-            "pedidos vinculados",
-        ))
-
         self.abrir("produtos")
         self.wait.until(EC.url_contains("/catalogo/catalogo.html"))
         status = self.driver.execute_async_script("""
@@ -116,6 +115,15 @@ class FluxosLaFlora(unittest.TestCase):
           fetch('/api/usuarios.php').then(r => done(r.status)).catch(() => done(0));
         """)
         self.assertEqual(status, 403)
+
+        self.clicar('[aria-label="Minha conta"]')
+        self.clicar('[data-modal-conta="configuracoes"]')
+        self.clicar("#excluir-conta summary")
+        self.preencher("#senha-excluir", self.senha)
+        self.clicar("#form-excluir button[type=submit]")
+        self.clicar('dialog[open] [value="confirmar"]')
+        self.wait.until(EC.url_contains("/login/login.html"))
+        self.visivel(".toast-exclusao")
 
     def test_cliente_edita_perfil_troca_senha_e_exclui_conta(self):
         email = self.cadastrar()
@@ -136,7 +144,7 @@ class FluxosLaFlora(unittest.TestCase):
         self.preencher("#perfil-email", novo_email)
         self.preencher("#perfil-telefone", "81987654321")
         self.clicar("#form-perfil button[type=submit]")
-        self.wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, "#modal-perfil .modal-conta-mensagem"), "Perfil atualizado"))
+        self.wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, "#modal-perfil .toast-sucesso"), "Perfil atualizado"))
         self.fechar_pelo_fundo("#modal-perfil")
         self.clicar('[aria-label="Minha conta"]')
         self.clicar('[data-modal-conta="perfil"]')
@@ -154,10 +162,10 @@ class FluxosLaFlora(unittest.TestCase):
         self.preencher("#senha-nova", senha_nova)
         self.preencher("#senha-confirmacao", senha_nova)
         self.clicar("#form-senha button[type=submit]")
-        self.wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, "#modal-configuracoes .modal-conta-mensagem"), "Senha atual incorreta"))
+        self.wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, "#modal-configuracoes .toast-erro"), "Senha atual incorreta"))
         self.preencher("#senha-atual", self.senha)
         self.clicar("#form-senha button[type=submit]")
-        self.wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, "#modal-configuracoes .modal-conta-mensagem"), "Senha alterada"))
+        self.wait.until(EC.text_to_be_present_in_element((By.CSS_SELECTOR, "#modal-configuracoes .toast-sucesso"), "Senha alterada"))
 
         self.fechar_pelo_fundo("#modal-configuracoes")
         self.clicar("#btn-sair")
@@ -168,7 +176,7 @@ class FluxosLaFlora(unittest.TestCase):
         self.clicar("#excluir-conta summary")
         self.preencher("#senha-excluir", senha_nova)
         self.clicar("#form-excluir button[type=submit]")
-        self.wait.until(EC.alert_is_present()).accept()
+        self.clicar('dialog[open] [value="confirmar"]')
         self.wait.until(EC.url_contains("/login/login.html"))
         self.visivel(".toast-exclusao")
         self.preencher("#email", novo_email)
@@ -199,7 +207,7 @@ class FluxosLaFlora(unittest.TestCase):
         self.preencher("#busca-produtos", nome_produto)
         linha_produto = f'//tr[td[normalize-space()="{nome_produto}"]]'
         produto = self.wait.until(EC.visibility_of_element_located((By.XPATH, f"{linha_produto}/td/code"))).text
-        self.assertRegex(produto, r"^prod-[0-9a-f]{32}$")
+        self.assertRegex(produto, r"^prod-[1-9][0-9]*$")
         self.preencher("#busca-produtos", produto)
         self.wait.until(EC.invisibility_of_element_located((By.CSS_SELECTOR, '[data-editar="buque-1"]')))
         self.clicar(f'[data-editar="{produto}"]')
@@ -210,9 +218,12 @@ class FluxosLaFlora(unittest.TestCase):
         self.wait.until(EC.text_to_be_present_in_element((By.ID, "tabela-produtos"), "Buquê revisado"))
         self.preencher("#busca-produtos", "Buquê revisado")
         self.clicar(f'[data-desativar="{produto}"]')
-        self.wait.until(EC.alert_is_present()).accept()
+        self.clicar('dialog[open] [value="confirmar"]')
         self.wait.until(EC.invisibility_of_element_located((By.CSS_SELECTOR, f'[data-desativar="{produto}"]')))
         self.visivel(".toast-desativacao")
+        self.clicar(f'[data-ativar="{produto}"]')
+        self.clicar('dialog[open] [value="confirmar"]')
+        self.visivel(f'[data-desativar="{produto}"]')
         botao_excluir = f'[data-excluir="{produto}"]'
         self.clicar(botao_excluir)
         self.assertIn("banco de dados", self.visivel("#modal-excluir-produto .modal-body").text)
@@ -237,7 +248,7 @@ class FluxosLaFlora(unittest.TestCase):
         self.wait.until(EC.invisibility_of_element_located((By.CSS_SELECTOR, "#modal-usuario")))
         self.wait.until(EC.text_to_be_present_in_element((By.XPATH, linha), "Cliente revisado"))
         self.driver.find_element(By.XPATH, f"{linha}//button[@data-excluir]").send_keys(Keys.ENTER)
-        self.wait.until(EC.alert_is_present()).accept()
+        self.clicar('dialog[open] [value="confirmar"]')
         self.wait.until_not(EC.presence_of_element_located((By.XPATH, linha)))
 
 

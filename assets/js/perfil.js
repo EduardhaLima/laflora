@@ -5,14 +5,6 @@
   menu.hidden = false;
   let carregandoModais;
 
-  function informar(modal, mensagem, sucesso = false) {
-    const estado = modal.querySelector(".modal-conta-mensagem");
-    estado.classList.toggle("text-danger", !sucesso);
-    estado.classList.toggle("text-verde", sucesso);
-    estado.textContent = mensagem;
-    if (mensagem) estado.scrollIntoView({ block: "nearest" });
-  }
-
   async function carregarPerfil() {
     const formulario = document.getElementById("form-perfil");
     const estado = document.getElementById("estado-perfil");
@@ -22,6 +14,7 @@
     const resposta = await chamarApi("perfil", null, "GET");
     if (!resposta.sucesso || !resposta.perfil) {
       estado.textContent = resposta.mensagem || "Não foi possível carregar seu perfil.";
+      mostrarAviso(estado.textContent, "erro");
       return;
     }
 
@@ -36,10 +29,12 @@
     const botao = formulario.querySelector("button[type=submit]");
     const modal = formulario.closest("dialog");
     botao.disabled = true;
-    informar(modal, "");
+    modal.querySelectorAll(".toast-container").forEach((avisos) => avisos.remove());
     const resposta = await chamarApi("perfil", dados, metodo);
     botao.disabled = false;
-    informar(modal, resposta.mensagem || "Não foi possível salvar.", resposta.sucesso && metodo !== "DELETE");
+    if (!resposta.sucesso || metodo !== "DELETE") {
+      mostrarAviso(resposta.mensagem || "Não foi possível salvar.", resposta.sucesso ? "sucesso" : "erro");
+    }
     return resposta;
   }
 
@@ -80,7 +75,7 @@
   }
 
   async function prepararModais() {
-    const resposta = await fetch("../../assets/html/modais-conta.html?v=exclusao-1");
+    const resposta = await fetch("../../assets/html/modais-conta.html?v=fluxos-2");
     if (!resposta.ok) throw new Error("Falha ao carregar os modais de conta.");
     document.body.insertAdjacentHTML("beforeend", await resposta.text());
 
@@ -104,7 +99,7 @@
       evento.preventDefault();
       const { senha_atual, senha_nova, confirmacao } = Object.fromEntries(new FormData(formSenha));
       if (senha_nova !== confirmacao) {
-        return informar(formSenha.closest("dialog"), "As novas senhas precisam ser iguais.");
+        return mostrarAviso("As novas senhas precisam ser iguais.", "erro");
       }
       const resposta = await salvarConta(formSenha, "PUT", { acao: "senha", senha_atual, senha_nova });
       if (resposta.sucesso) formSenha.reset();
@@ -112,7 +107,7 @@
 
     formExcluir.addEventListener("submit", async (evento) => {
       evento.preventDefault();
-      if (!window.confirm("Excluir sua conta definitivamente? Esta ação não pode ser desfeita.")) return;
+      if (!await confirmarAcao("Excluir minha conta?", "A conta será apagada definitivamente. Os pedidos ficarão no histórico sem vínculo com sua conta.", "Excluir conta")) return;
       const resposta = await salvarConta(formExcluir, "DELETE", Object.fromEntries(new FormData(formExcluir)));
       if (resposta.sucesso) {
         sessionStorage.setItem("laflora_conta_excluida", "1");
@@ -124,7 +119,7 @@
     for (const modal of document.querySelectorAll(".modal-conta")) {
       prepararFechamento(modal);
       modal.addEventListener("close", () => {
-        informar(modal, "");
+        modal.querySelectorAll(".toast-container").forEach((avisos) => avisos.remove());
         if (modal.id === "modal-configuracoes") {
           formSenha.reset();
           formExcluir.reset();

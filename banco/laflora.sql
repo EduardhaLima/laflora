@@ -22,14 +22,24 @@ CREATE TABLE IF NOT EXISTS produtos (
     ativo BOOLEAN NOT NULL DEFAULT TRUE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS sequencia_produtos (
+    chave TINYINT UNSIGNED PRIMARY KEY,
+    ultimo BIGINT UNSIGNED NOT NULL
+) ENGINE=InnoDB;
+
+INSERT INTO sequencia_produtos (chave, ultimo)
+SELECT 1, COALESCE(MAX(CAST(SUBSTRING(id, 6) AS UNSIGNED)), 0)
+FROM produtos WHERE id REGEXP '^prod-[0-9]{1,19}$'
+ON DUPLICATE KEY UPDATE ultimo = GREATEST(sequencia_produtos.ultimo, VALUES(ultimo));
+
 CREATE TABLE IF NOT EXISTS pedidos (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-    usuario_id INT UNSIGNED NOT NULL,
+    usuario_id INT UNSIGNED NULL,
     total DECIMAL(12,2) UNSIGNED NOT NULL,
     cartao_para VARCHAR(120),
     cartao_mensagem VARCHAR(240),
     criado_em TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_pedidos_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    CONSTRAINT fk_pedidos_usuario_opcional FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS pedido_itens (

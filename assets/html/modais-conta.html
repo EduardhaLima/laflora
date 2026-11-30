@@ -17,7 +17,6 @@
       <button type="submit" class="btn btn-verde">Salvar perfil</button>
     </form>
 
-    <p class="modal-conta-mensagem small mb-0" role="status"></p>
   </div>
 </dialog>
 
@@ -41,7 +40,7 @@
     </form>
     <details id="excluir-conta" class="border-top mt-4 pt-3" hidden>
       <summary class="text-danger fw-semibold">Excluir minha conta</summary>
-      <p class="small mt-2">A exclusão é irreversível e encerra sua sessão. Contas com pedidos vinculados são preservadas.</p>
+      <p class="small mt-2">A exclusão é irreversível e encerra sua sessão. Os pedidos ficam no histórico sem vínculo com sua conta.</p>
       <form id="form-excluir" class="d-grid gap-3">
         <div><label class="form-label" for="senha-excluir">Senha atual</label>
           <input class="form-control" id="senha-excluir" name="senha_atual" type="password" autocomplete="current-password" required></div>
@@ -49,6 +48,5 @@
       </form>
     </details>
 
-    <p class="modal-conta-mensagem small mb-0" role="status"></p>
   </div>
 </dialog>

@@ -33,7 +33,9 @@ function renderizarTabela() {
         </button>
         ${p.ativo ? `<button class="btn btn-sm btn-outline-laranja me-1" data-desativar="${escaparHtml(p.id)}">
           <i class="bi bi-eye-slash"></i> Desativar
-        </button>` : ""}
+        </button>` : `<button class="btn btn-sm btn-outline-success me-1" data-ativar="${escaparHtml(p.id)}">
+          <i class="bi bi-eye"></i> Ativar
+        </button>`}
         <button class="btn btn-sm btn-outline-danger" data-excluir="${escaparHtml(p.id)}">
           <i class="bi bi-trash"></i> Excluir
         </button>
@@ -59,7 +61,6 @@ document.getElementById("btn-novo-produto").addEventListener("click", () => {
   document.getElementById("titulo-modal-produto").textContent = "Novo Produto";
   document.getElementById("form-produto").reset();
   document.getElementById("campo-id-produto").hidden = true;
-  document.getElementById("prod-ativo").checked = true;
   modal.show();
 });
 
@@ -79,7 +80,6 @@ tbody.addEventListener("click", async (e) => {
     document.getElementById("prod-img").value = p.img || "";
     document.getElementById("prod-evento").value = p.evento || "";
     document.getElementById("prod-sentimento").value = p.sentimento || "";
-    document.getElementById("prod-ativo").checked = Boolean(p.ativo);
     modal.show();
     return;
   }
@@ -94,17 +94,17 @@ tbody.addEventListener("click", async (e) => {
     return;
   }
 
-  const btnDesativar = e.target.closest("[data-desativar]");
-  if (btnDesativar) {
-    const id = btnDesativar.dataset.desativar;
-    if (!confirm(`Deseja realmente desativar o produto "${id}"?`)) return;
-    const r = await chamarApi("produtos", { id }, "DELETE");
-    if (r.sucesso) {
-      mostrarAviso(r.mensagem || "Produto desativado.", "desativacao");
-      carregarProdutosAdmin();
-    } else {
-      mostrarAviso(r.mensagem || "Erro ao desativar produto.", "erro");
-    }
+  const botaoStatus = e.target.closest("[data-ativar], [data-desativar]");
+  if (botaoStatus) {
+    const ativo = botaoStatus.hasAttribute("data-ativar");
+    const id = botaoStatus.dataset.ativar ?? botaoStatus.dataset.desativar;
+    const acao = ativo ? "Ativar" : "Desativar";
+    const tipo = ativo ? "sucesso" : "desativacao";
+    const mensagem = ativo ? "O produto voltará a ficar disponível no catálogo." : "O produto ficará indisponível no catálogo.";
+    if (!await confirmarAcao(`${acao} produto?`, mensagem, acao, tipo)) return;
+    const r = await chamarApi("produtos", { id, ativo, acao: "status" }, "PUT");
+    if (r.sucesso) carregarProdutosAdmin();
+    mostrarAviso(r.mensagem || "Não foi possível alterar o status.", r.sucesso ? tipo : "erro");
   }
 });
 
@@ -121,6 +121,7 @@ confirmarExclusao.addEventListener("click", async () => {
   if (!r.sucesso) {
     erroExclusao.textContent = r.mensagem || "Erro ao excluir produto.";
     erroExclusao.hidden = false;
+    mostrarAviso(erroExclusao.textContent, "erro");
     return;
   }
   modalExclusao.hide();
@@ -139,7 +140,6 @@ document.getElementById("form-produto").addEventListener("submit", async (e) => 
     img: document.getElementById("prod-img").value.trim(),
     evento: document.getElementById("prod-evento").value,
     sentimento: document.getElementById("prod-sentimento").value,
-    ativo: document.getElementById("prod-ativo").checked,
   };
 
   const r = await chamarApi("produtos", payload, modoEdicao ? "PUT" : "POST");

@@ -93,7 +93,7 @@ try {
     responder(true, 'Senha alterada.');
 } catch (PDOException $erro) {
     if ($metodo === 'DELETE' && ($erro->errorInfo[1] ?? null) === 1451) {
-        responder(false, 'Esta conta tem pedidos vinculados e não pode ser excluída.', [], 409);
+        responder(false, 'O banco precisa receber a atualização de exclusão de contas.', [], 409);
     }
     if (($erro->errorInfo[1] ?? null) === 1062) {
         responder(false, 'Este e-mail já está em uso.', [], 409);

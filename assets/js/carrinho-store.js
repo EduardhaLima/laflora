@@ -1,9 +1,11 @@
 /* Carrinho salvo no navegador */
+const CARTAO_PADRAO = { id: "cartao", nome: "Cartão Caligráfico Artesanal",
+  descricao: "Papel de algodão prensado 300g", preco: 15, qtd: 1, cartao: true };
 const Carrinho = {
   ler() {
     const itens = JSON.parse(localStorage.getItem("laflora_carrinho") || "null");
     if (itens === null) {
-      return [{ id: "cartao", nome: "Cartão Caligráfico Artesanal", descricao: "Papel de algodão prensado 300g", preco: 15, qtd: 1, cartao: true }];
+      return [{ ...CARTAO_PADRAO }];
     }
 
     const atualizados = itens.flatMap((item) => {
@@ -24,6 +26,7 @@ const Carrinho = {
   },
   adicionar(p) {
     const itens = Carrinho.ler();
+    if (itens.length === 0 && p.id !== CARTAO_PADRAO.id) itens.push({ ...CARTAO_PADRAO });
     const ex = itens.find((i) => i.id === p.id);
     ex ? ex.qtd++ : itens.unshift({ id: p.id, nome: p.nome, descricao: p.descricao, preco: p.preco, img: p.img, qtd: 1 });
     Carrinho.salvar(itens);
