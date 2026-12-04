@@ -29,6 +29,7 @@
 .balao{background:var(--areia);border-radius:12px;padding:.8rem;font-size:.85rem}
 .pergunta{font-family:var(--serif);font-weight:600;font-size:1rem;margin:1rem 0 .5rem}
 .opcao{display:flex;justify-content:space-between;align-items:center;width:100%;background:var(--creme);border:1px solid var(--borda);border-radius:10px;padding:.6rem .8rem;margin-bottom:.4rem;text-align:left;font-size:.85rem}
+.opcao,.opcao:hover{color:var(--texto)}
 .opcao:hover{border-color:var(--verde)}
 .opcao.selecionada{background:var(--verde-claro);border-color:var(--verde);font-weight:600}
 .opcao-linha{display:flex;gap:.4rem}
